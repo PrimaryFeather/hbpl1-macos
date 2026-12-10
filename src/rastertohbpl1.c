@@ -6,7 +6,8 @@ cgpdftoraster) to HBPL version 1 for the consumption of various Dell,
 Epson, and Fuji-Xerox printers.
 
 It is derived from foo2hbpl1, which read Ghostscript's PBM/PGM/PPM/PAM
-output instead; the HBPL encoder itself is unchanged.
+output instead. The HBPL encoder is unchanged apart from two fixes for
+out-of-bounds reads.
 
 With this utility, you can print to some Dell and Fuji printers, such as these:
     - Dell 1250c			B/W and Color
@@ -522,11 +523,20 @@ do_raster(cups_raster_t *ras)
 	default:
 	    error(1, "ERROR: Unsupported color space %d\n", h.cupsColorSpace);
 	}
-	iwide = (h.PageSize[0] * h.HWResolution[0] + 36) / 72;
-	ihigh = (h.PageSize[1] * h.HWResolution[1] + 36) / 72;
-	left = h.Margins[0] * h.HWResolution[0] / 72;
-	top = (h.PageSize[1] - h.ImagingBoundingBox[3]) * h.HWResolution[1] / 72;
-	if (left + (int) h.cupsWidth > iwide || top + (int) h.cupsHeight > ihigh)
+	if (h.HWResolution[0] != 600 || h.HWResolution[1] != 600
+		|| h.PageSize[0] < 72 || h.PageSize[0] > 1100
+		|| h.PageSize[1] < 72 || h.PageSize[1] > 1100
+		|| h.ImagingBoundingBox[0] > h.PageSize[0]
+		|| h.ImagingBoundingBox[3] > h.PageSize[1]
+		|| h.cupsWidth == 0 || h.cupsHeight == 0
+		|| h.cupsBytesPerLine != h.cupsWidth * deep)
+	    error(1, "ERROR: Unsupported raster page geometry\n");
+	iwide = (h.PageSize[0] * 600 + 36) / 72;
+	ihigh = (h.PageSize[1] * 600 + 36) / 72;
+	left = h.ImagingBoundingBox[0] * 600 / 72;
+	top = (h.PageSize[1] - h.ImagingBoundingBox[3]) * 600 / 72;
+	if (h.cupsWidth > (unsigned) (iwide - left)
+		|| h.cupsHeight > (unsigned) (ihigh - top))
 	    error(1, "ERROR: Raster does not fit on the page\n");
 	wide = -(-iwide & -8);
 	byte = wide * deep;
@@ -556,6 +566,20 @@ do_raster(cups_raster_t *ras)
 }
 
 /*
+ * User name and job title end up inside quoted PJL lines.
+ */
+char *
+pjl_safe(char *s)
+{
+    char *p;
+
+    for (p = s; *p; p++)
+	if ((unsigned char) *p < 0x20 || *p == '"')
+	    *p = '_';
+    return s;
+}
+
+/*
  * CUPS filter arguments: job-id user title copies options [file]
  */
 int
@@ -570,12 +594,13 @@ main(int argc, char *argv[])
 		argv[0]);
 	return 1;
     }
-    if (argv[2][0]) Username = argv[2];
-    if (argv[3][0]) Filename = argv[3];
+    if (argv[2][0]) Username = pjl_safe(argv[2]);
+    if (argv[3][0]) Filename = pjl_safe(argv[3]);
     if (argc == 7 && (fd = open(argv[6], O_RDONLY)) < 0)
 	error(1, "ERROR: Can't open '%s' for reading\n", argv[6]);
 
-    ras = cupsRasterOpen(fd, CUPS_RASTER_READ);
+    if (!(ras = cupsRasterOpen(fd, CUPS_RASTER_READ)))
+	error(1, "ERROR: Can't read raster data\n");
     do_raster(ras);
     cupsRasterClose(ras);
 
