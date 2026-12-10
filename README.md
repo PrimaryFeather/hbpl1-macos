@@ -1,10 +1,10 @@
-# HBPLv1 printer driver for macOS
+# Dell C1660w Mac driver (and other HBPLv1 printers)
 
-A native CUPS driver for the Dell C1660w and its HBPLv1 siblings. It runs on Apple Silicon without Rosetta and needs nothing that doesn't already ship with macOS.
+A native macOS driver for the Dell C1660w color laser printer and its HBPLv1 siblings. It runs on Apple Silicon Macs (M1, M2, M3, …) without Rosetta and needs nothing that doesn't already ship with macOS.
 
 ## Why does this exist?
 
-Dell's official Mac driver for the C1660w is Intel-only and hasn't been updated in years. On an Apple Silicon Mac it only runs under Rosetta, and Apple is phasing Rosetta out. Without Rosetta, every job fails instantly with the rather misleading status "Looking for printer", while the printer itself happily prints its own test page. 🙃
+Dell's official Mac driver for the C1660w is Intel-only and hasn't been updated in years. On an Apple Silicon Mac it only runs under Rosetta, and Apple is phasing Rosetta out. Without Rosetta, every job fails instantly with the rather misleading status "Looking for printer", while the printer itself happily prints its own test page. 🙃 So if your C1660w suddenly stopped printing after you moved to a new Mac or installed a macOS update, that's most likely why.
 
 You can't just use a generic driver, either. These printers are "host-based": they speak HBPL (Host Based Printing Language), so the computer has to deliver a fully rendered, compressed bitmap of each page. The printer does no rendering on its own. No PostScript, no PCL, no AirPrint.
 
