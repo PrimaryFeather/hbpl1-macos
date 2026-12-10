@@ -1,19 +1,21 @@
 %!PS
-/Helvetica-Bold findfont 36 scalefont setfont
-72 750 moveto (HBPL v1 spike - native arm64) show
-/Helvetica findfont 14 scalefont setfont
-72 720 moveto (foo2hbpl1 + Ghostscript, no Rosetta, Dell C1660w) show
-% CMYK colour bars
-/bar { setcmykcolor newpath moveto 100 0 rlineto 0 100 rlineto -100 0 rlineto closepath fill } def
-72 560 1 0 0 0 bar
-182 560 0 1 0 0 bar
-292 560 0 0 1 0 bar
-402 560 0 0 0 1 bar
-% RGB gradient
-0 1 99 { /i exch def i 100 div 0.3 1 i 100 div sub setrgbcolor newpath 72 i 4 mul add 300 moveto 4 0 rlineto 0 200 rlineto -4 0 rlineto closepath fill } for
-% thin lines
+% Low-toner test page: the printer is old and toner is hard to get.
+<< /PageSize [595 842] >> setpagedevice
+/Helvetica-Bold findfont 18 scalefont setfont
+72 770 moveto (HBPL v1 test page) show
+/Helvetica findfont 10 scalefont setfont
+72 755 moveto (Dell C1660w, native arm64, no Rosetta) show
+% small CMYK swatches
+/swatch { setcmykcolor newpath moveto 15 0 rlineto 0 15 rlineto -15 0 rlineto closepath fill } def
+72 720 1 0 0 0 swatch
+92 720 0 1 0 0 swatch
+112 720 0 0 1 0 swatch
+132 720 0 0 0 1 swatch
+% narrow RGB gradient strip
+0 1 99 { /i exch def i 100 div 0.3 1 i 100 div sub setrgbcolor newpath 72 i 2 mul add 700 moveto 2 0 rlineto 0 8 rlineto -2 0 rlineto closepath fill } for
+% hairlines
 0 setgray 0.25 setlinewidth
-0 1 20 { /j exch def newpath 72 100 j 8 mul add moveto 400 0 rlineto stroke } for
-% frame near the printable edge (10pt inset)
-1 setlinewidth newpath 10 10 moveto 575 0 rlineto 0 822 rlineto -575 0 rlineto closepath stroke
+0 1 4 { /j exch def newpath 72 670 j 6 mul add moveto 200 0 rlineto stroke } for
+% frame just inside the 12pt imageable area
+0.5 setlinewidth newpath 14 14 moveto 567 0 rlineto 0 814 rlineto -567 0 rlineto closepath stroke
 showpage
