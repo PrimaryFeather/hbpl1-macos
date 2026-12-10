@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="lid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4a4a4e"/>
+      <stop offset="1" stop-color="#2e2e31"/>
+    </linearGradient>
+    <linearGradient id="band" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#b4b4ba"/>
+      <stop offset="1" stop-color="#76767c"/>
+    </linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2f2f32"/>
+      <stop offset="1" stop-color="#151517"/>
+    </linearGradient>
+    <linearGradient id="door" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#29292c"/>
+      <stop offset="1" stop-color="#1b1b1d"/>
+    </linearGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#e4e4e8"/>
+    </linearGradient>
+    <filter id="blur" x="-20%" y="-100%" width="140%" height="300%">
+      <feGaussianBlur stdDeviation="18"/>
+    </filter>
+  </defs>
+
+  <!-- shadow -->
+  <ellipse cx="512" cy="812" rx="420" ry="34" fill="#000" opacity="0.35" filter="url(#blur)"/>
+
+  <!-- sheet in the output tray -->
+  <path d="M334 214 H690 L725 352 H299 Z" fill="url(#paper)"/>
+  <g stroke="#b8b8c0" stroke-width="10" stroke-linecap="round">
+    <line x1="379" y1="252" x2="645" y2="252"/>
+    <line x1="370" y1="282" x2="654" y2="282"/>
+    <line x1="364" y1="312" x2="571" y2="312"/>
+  </g>
+
+  <!-- lid in perspective, with the output tray recess -->
+  <path d="M150 300 H874 L952 384 H72 Z" fill="url(#lid)"/>
+  <path d="M277 334 H747 L764 372 H260 Z" fill="#121214"/>
+  <path d="M299 334 H725 L737 352 H287 Z" fill="url(#paper)" opacity="0.9"/>
+  <line x1="150" y1="301" x2="874" y2="301" stroke="#6a6a70" stroke-width="3"/>
+
+  <!-- front, narrowing towards the bottom -->
+  <path d="M72 384 H952 L948 430 H76 Z" fill="url(#band)"/>
+  <circle cx="122" cy="407" r="8" fill="#3fd06a"/>
+  <circle cx="152" cy="407" r="8" fill="#e8e8ec"/>
+  <path d="M76 430 H948 L915 772 Q913 796 889 796 H135 Q111 796 109 772 Z" fill="url(#body)"/>
+
+  <!-- manual feed slot -->
+  <rect x="240" y="456" width="544" height="18" rx="9" fill="#050506"/>
+  <line x1="248" y1="482" x2="776" y2="482" stroke="#3c3c40" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- front door with handle -->
+  <path d="M152 508 H872 L848 760 H176 Z" fill="url(#door)" stroke="#3a3a3e" stroke-width="4" stroke-linejoin="round"/>
+  <rect x="438" y="516" width="148" height="14" rx="7" fill="#0b0b0c"/>
+</svg>

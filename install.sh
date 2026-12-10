@@ -26,6 +26,7 @@ gzip -c ppd/dell-c1660w-hbpl1.ppd > "$build_dir/ppd.gz"
 install -d -o root -g wheel -m 755 "$FILTER_DIR"
 mkdir -p "$PPD_DIR"
 install -o root -g wheel -m 755 "$build_dir/rastertohbpl1" "$FILTER_DIR/rastertohbpl1"
+install -o root -g wheel -m 644 icon/printer.icns "$FILTER_DIR/printer.icns"
 install -o root -g wheel -m 644 "$build_dir/ppd.gz" "$PPD_DIR/Dell C1660w HBPLv1.gz"
 
 echo "Installed. Now add the printer in System Settings > Printers & Scanners."
