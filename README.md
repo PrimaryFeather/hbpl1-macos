@@ -49,6 +49,8 @@ This compiles the filter and installs two files:
 
 Now add the printer in System Settings > Printers & Scanners. If an old queue for the printer is still around, remove it first. The printer shows up via Bonjour, and macOS should pick "Dell C1660w HBPLv1 (rastertohbpl1)" as the driver on its own. If it doesn't, choose "Select Software…" and search for "HBPL".
 
+> 🖨️ **Want the nice printer picture?** We can't ship Dell's artwork, but if you still have the old Dell driver (or a backup of it), copy `/Library/Printers/Dell/Icons/Dell C1760nw Color Printer.icns` to `/Library/Printers/HBPL/printer.icns` *before* adding the printer. Without it, macOS just shows a generic printer icon.
+
 > 📌 Got a printer without Bonjour? Use the "IP" tab with the protocol "HP Jetdirect - Socket" and the printer's address.
 
 ## Uninstalling

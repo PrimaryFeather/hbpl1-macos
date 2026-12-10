@@ -19,6 +19,7 @@
 *TTRasterizer: Type42
 *cupsVersion: 2.2
 *cupsLanguages: "en"
+*APPrinterIconPath: "/Library/Printers/HBPL/printer.icns"
 *cupsFilter: "application/vnd.cups-raster 0 /Library/Printers/HBPL/rastertohbpl1"
 *cupsManualCopies: True
 *DefaultResolution: 600dpi
