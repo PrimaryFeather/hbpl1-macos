@@ -19,7 +19,9 @@
 *TTRasterizer: Type42
 *cupsVersion: 2.2
 *cupsLanguages: "en"
-*cupsFilter: "application/vnd.cups-pdf 0 /Library/Printers/HBPL/filter/pdftohbpl1"
+*cupsFilter: "application/vnd.cups-raster 0 /Library/Printers/HBPL/rastertohbpl1"
+*cupsManualCopies: True
+*DefaultResolution: 600dpi
 
 *OpenUI *PageSize/Media Size: PickOne
 *OrderDependency: 10 AnySetup *PageSize
@@ -54,17 +56,17 @@
 *CloseUI: *PageRegion
 
 *DefaultImageableArea: A4
-*ImageableArea A4/A4: "11.62 11.62 583.38 830.38"
-*ImageableArea A5/A5: "11.62 11.62 408.38 583.38"
-*ImageableArea B5/B5 (JIS): "11.62 11.62 504.38 717.38"
-*ImageableArea Letter/US Letter: "11.62 11.62 600.38 780.38"
-*ImageableArea Legal/US Legal: "11.62 11.62 600.38 996.38"
-*ImageableArea Executive/Executive: "11.62 11.62 510.38 744.38"
-*ImageableArea FanFoldGermanLegal/Folio: "11.62 11.62 600.38 924.38"
-*ImageableArea Env10/Envelope #10: "11.62 11.62 285.38 672.38"
-*ImageableArea EnvMonarch/Envelope Monarch: "11.62 11.62 267.38 528.38"
-*ImageableArea EnvC5/Envelope C5: "11.62 11.62 447.38 637.38"
-*ImageableArea EnvDL/Envelope DL: "11.62 11.62 300.38 612.38"
+*ImageableArea A4/A4: "12 12 583 830"
+*ImageableArea A5/A5: "12 12 408 583"
+*ImageableArea B5/B5 (JIS): "12 12 504 717"
+*ImageableArea Letter/US Letter: "12 12 600 780"
+*ImageableArea Legal/US Legal: "12 12 600 996"
+*ImageableArea Executive/Executive: "12 12 510 744"
+*ImageableArea FanFoldGermanLegal/Folio: "12 12 600 924"
+*ImageableArea Env10/Envelope #10: "12 12 285 672"
+*ImageableArea EnvMonarch/Envelope Monarch: "12 12 267 528"
+*ImageableArea EnvC5/Envelope C5: "12 12 447 637"
+*ImageableArea EnvDL/Envelope DL: "12 12 300 612"
 
 *DefaultPaperDimension: A4
 *PaperDimension A4/A4: "595 842"
@@ -82,8 +84,8 @@
 *OpenUI *ColorModel/Color Mode: PickOne
 *OrderDependency: 10 AnySetup *ColorModel
 *DefaultColorModel: CMYK
-*ColorModel CMYK/Color: ""
-*ColorModel Gray/Grayscale: ""
+*ColorModel CMYK/Color: "<</cupsColorSpace 6/cupsColorOrder 0/cupsBitsPerColor 8/HWResolution[600 600]>>setpagedevice"
+*ColorModel Gray/Grayscale: "<</cupsColorSpace 3/cupsColorOrder 0/cupsBitsPerColor 8/HWResolution[600 600]>>setpagedevice"
 *CloseUI: *ColorModel
 
 *DefaultFont: Courier

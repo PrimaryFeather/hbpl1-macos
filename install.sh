@@ -13,19 +13,14 @@ if [ "$(id -u)" -ne 0 ]; then
     echo "Please run with sudo." >&2
     exit 1
 fi
-if [ ! -x /opt/homebrew/bin/gs ]; then
-    echo "Ghostscript not found; install it with: brew install ghostscript" >&2
-    exit 1
-fi
 
 build_dir=$(mktemp -d)
 trap 'rm -rf "$build_dir"' EXIT
-cc -O2 -o "$build_dir/foo2hbpl1" upstream/foo2hbpl1.c
+cc -O2 -o "$build_dir/rastertohbpl1" src/rastertohbpl1.c -lcups
 
 # cupsd refuses filters that are not owned by root or are group/world-writable.
-install -d -o root -g wheel -m 755 "$PREFIX" "$PREFIX/bin" "$PREFIX/filter"
-install -o root -g wheel -m 755 "$build_dir/foo2hbpl1" "$PREFIX/bin/foo2hbpl1"
-install -o root -g wheel -m 755 filter/pdftohbpl1 "$PREFIX/filter/pdftohbpl1"
+install -d -o root -g wheel -m 755 "$PREFIX"
+install -o root -g wheel -m 755 "$build_dir/rastertohbpl1" "$PREFIX/rastertohbpl1"
 install -o root -g wheel -m 644 ppd/dell-c1660w-hbpl1.ppd "$PREFIX/dell-c1660w-hbpl1.ppd"
 
 lpadmin -p "$QUEUE" -E \

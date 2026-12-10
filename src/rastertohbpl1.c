@@ -1,10 +1,12 @@
 /*
 
 GENERAL
-This program converts bilevel PBM, 8-bit PGM, 24-bit PPM, and 32-bit
-CMYK PAM files (output by Ghostscript as "pbmraw", "pgmraw", "ppmraw",
-and "pamcmyk32" respectively) to HBPL version 1 for the consumption
-of various Dell, Epson, and Fuji-Xerox printers.
+This CUPS filter converts 8-bit CMYK or K raster (as produced by macOS's
+cgpdftoraster) to HBPL version 1 for the consumption of various Dell,
+Epson, and Fuji-Xerox printers.
+
+It is derived from foo2hbpl1, which read Ghostscript's PBM/PGM/PPM/PAM
+output instead; the HBPL encoder itself is unchanged.
 
 With this utility, you can print to some Dell and Fuji printers, such as these:
     - Dell 1250c			B/W and Color
@@ -36,7 +38,7 @@ then contact the author for an arrangement.
 
 */
 
-static char Version[] = "$Id: foo2hbpl1.c,v 1.3 2014/03/30 05:08:32 rick Exp $";
+/* Based on foo2hbpl1 $Id: foo2hbpl1.c,v 1.3 2014/03/30 05:08:32 rick Exp $ */
 
 #include <time.h>
 #include <stdio.h>
@@ -45,46 +47,16 @@ static char Version[] = "$Id: foo2hbpl1.c,v 1.3 2014/03/30 05:08:32 rick Exp $";
 #include <string.h>
 #include <unistd.h>
 #include <stdarg.h>
-#ifdef linux
-    #include <sys/utsname.h>
-#endif
+#include <fcntl.h>
+#include <sys/utsname.h>
+#include <cups/raster.h>
 
 /*
- * Command line options
+ * Job settings
  */
 int	MediaCode = 0;
 char	*Username = NULL;
 char	*Filename = NULL;
-int	Clip[] = { 8,8,8,8 };
-
-void
-usage(void)
-{
-    fprintf(stderr,
-"Usage:\n"
-"   foo2hbpl1 [options] <pamcmyk32-file >hbpl-file\n"
-"\n"
-"	Convert Ghostscript pbmraw, pgmraw, ppmraw, or pamcmyk32\n"
-"	format to HBPLv1, for the Dell C1660w and other printers.\n"
-"\n"
-"	gs -q -dBATCH -dSAFER -dQUIET -dNOPAUSE \\ \n"
-"		-sPAPERSIZE=letter -r600x600 -sDEVICE=pamcmyk32 \\ \n"
-"		-sOutputFile=- - < testpage.ps \\ \n"
-"	| foo2hbpl1 >testpage.zc\n"
-"\n"
-"Options:\n"
-"-m media	Media code to send to printer [1 or 6]\n"
-"		  1=plain, 2=bond, 3=lwcard, 4=lwgcard, 5=labels,\n"
-"		  6=envelope, 7=recycled, 8=plain2, 9=bond2,\n"
-"		  10=lwcard2, 11=lwgcard2, 12=recycled2\n"
-"-u left,top,right,bottom\n"
-"		Erase margins of specified width [%d,%d,%d,%d]\n"
-"-J filename	Filename string to send to printer\n"
-"-U username	Username string to send to printer\n"
-"-V		Version %s\n"
-	, Clip[0], Clip[1], Clip[2], Clip[3]
-	, Version);
-}
 
 void
 error(int fatal, char *fmt, ...)
@@ -283,7 +255,6 @@ start_doc(int color)
     strftime(datestr, sizeof datestr, "%m/%d/%Y", tmp);
     strftime(timestr, sizeof timestr, "%H:%M:%S", tmp);
 
-    #ifdef linux
     {
 	struct utsname u;
 
@@ -291,7 +262,6 @@ start_doc(int color)
 	strncpy(cname, u.nodename, 128);
 	cname[127] = 0;
     }
-    #endif
 
 /* Lines end with \n, not \r\n */
 
@@ -401,7 +371,7 @@ encode_page(int color, int width, int height, char *image)
     int paper = 510, hsel = 0, off = 0, bit = 0, stat = 0;
     int margin = width-96;
 
-    for (i = 0; i < sizeof papers / sizeof *papers; i++)
+    for (i = 0; i < sizeof papers / sizeof *papers; i += 3)
 	if (abs(width-papers[i+1]) < 36 && abs(height-papers[i+2]) < 36)
 	    paper = papers[i];
     if (!MediaCode)
@@ -454,7 +424,7 @@ encode_page(int color, int width, int height, char *image)
 	for (bdir = brun = dir = 0; dir < 5; dir++)
 	{
 	    try = dirs[rotor[dir]];
-	    for (run = 0; run < 17057; run++, try++)
+	    for (run = 0; run < 17057 && run < width*height - off; run++, try++)
 	    {
 		if (color)
 		{
@@ -481,8 +451,6 @@ encode_page(int color, int width, int height, char *image)
 	    stat--;
 	    continue;
 	}
-	if (brun > width * height - off)
-	    brun = width * height - off;
 	if (bdir)
 	{
 	    j = rotor[bdir];
@@ -532,161 +500,85 @@ encode_page(int color, int width, int height, char *image)
 #undef BP
 #undef put_token
 
-int
-getint(FILE *fp)
-{
-    int c, ret;
-
-    for (;;)
-    {
-	while (isspace(c = fgetc(fp)));
-	if (c == '#')
-	    while (fgetc(fp) != '\n');
-	else break;
-    }
-    if (!isdigit(c)) return -1;
-    for (ret = c-'0'; isdigit(c = fgetc(fp)); )
-	ret = ret*10 + c-'0';
-    return ret;
-}
-
+/*
+ * cgpdftoraster sends only the imageable area; the printer expects the
+ * whole sheet, from whose size it also derives the paper code.
+ */
 void
-do_file(FILE *fp)
+do_raster(cups_raster_t *ras)
 {
-    int type, iwide, ihigh, ideep, imax, ibyte;
-    int wide, deep, byte, row, col, i, k;
-    char tupl[128], line[128];
+    cups_page_header2_t h;
+    int iwide, ihigh, left, top, deep, wide, byte, row, col, i;
     unsigned char *image, *sp, *dp;
 
-    while ((type = fgetc(fp)) != EOF)
+    while (cupsRasterReadHeader2(ras, &h))
     {
-	type = ((type - 'P') << 8) | fgetc(fp);
-	tupl[0] = iwide = ihigh = ideep = deep = imax = ibyte = -1;
-	switch (type)
+	if (h.cupsBitsPerColor != 8 || h.cupsColorOrder != CUPS_ORDER_CHUNKED)
+	    error(1, "ERROR: Unsupported raster format\n");
+	switch (h.cupsColorSpace)
 	{
-	case '4':
-	    deep = 1 + (ideep = 0);
-	    goto six;
-	case '5':
-	    deep = ideep = 1;
-	    goto six;
-	case '6':
-	    deep = 1 + (ideep = 3);
-six:	    iwide = getint(fp);
-	    ihigh = getint(fp);
-	    imax = type == '4' ? 255 : getint(fp);
-	    break;
-	case '7':
-	    do
-	    {
-		if (!fgets(line, 128, fp)) goto fail;
-		if (!strncmp(line, "WIDTH ",6))
-		    iwide = atoi(line + 6);
-		if (!strncmp(line, "HEIGHT ",7))
-		    ihigh = atoi(line + 7);
-		if (!strncmp(line, "DEPTH ",6))
-		    deep = ideep = atoi(line + 6);
-		if (!strncmp(line, "MAXVAL ",7))
-		    imax = atoi(line + 7);
-		if (!strncmp(line, "TUPLTYPE ",9))
-		    strcpy (tupl, line + 9);
-	    } while (strcmp(line, "ENDHDR\n"));
-	    if (ideep != 4 || strcmp(tupl, "CMYK\n")) goto fail;
-	    break;
+	case CUPS_CSPACE_K:     deep = 1; break;
+	case CUPS_CSPACE_CMYK:  deep = 4; break;
 	default:
-	    goto fail;
+	    error(1, "ERROR: Unsupported color space %d\n", h.cupsColorSpace);
 	}
-	if (iwide <= 0 || ihigh <= 0 || imax != 255) goto fail;
+	iwide = (h.PageSize[0] * h.HWResolution[0] + 36) / 72;
+	ihigh = (h.PageSize[1] * h.HWResolution[1] + 36) / 72;
+	left = h.Margins[0] * h.HWResolution[0] / 72;
+	top = (h.PageSize[1] - h.ImagingBoundingBox[3]) * h.HWResolution[1] / 72;
+	if (left + (int) h.cupsWidth > iwide || top + (int) h.cupsHeight > ihigh)
+	    error(1, "ERROR: Raster does not fit on the page\n");
 	wide = -(-iwide & -8);
-        if (ideep)
-	    ibyte = iwide * ideep;
-	else
-	    ibyte = wide >> 3;
 	byte = wide * deep;
-	image = calloc (ihigh+2, byte);
-	for (row = 1; row <= ihigh; row++)
+	if (!(image = calloc(ihigh+2, byte)))
+	    error(1, "ERROR: Can't allocate page buffer\n");
+	for (row = top+1; row <= top + (int) h.cupsHeight; row++)
 	{
-	    i = fread (image, ibyte, 1, fp);
+	    if (cupsRasterReadPixels(ras, image, h.cupsBytesPerLine)
+		    != h.cupsBytesPerLine)
+		error(1, "ERROR: Truncated raster data\n");
 	    sp = image;
-	    dp = image + row*byte;
-	    for (col = 0; col < iwide; col++)
+	    dp = image + row*byte + left*deep;
+	    for (col = 0; col < (int) h.cupsWidth; col++)
 	    {
 		dp += deep;
-		switch (ideep)
-		{
-		case 0:
-		    *dp = ((image[col >> 3] >> (~col & 7)) & 1) * 255;
-		    break;
-		case 1:
-		    *dp = ~*sp;
-		    break;
-		case 3:
-		    for (k = sp[2], i = 0; i < 2; i++)
-			if (k < sp[i]) k = sp[i];
-		    *dp = ~k;
-		    for (i = 0; i < 3; i++)
-			dp[i+1] = k ? (k - sp[i]) * 255 / k : 255;
-		    break;
-		case 4:
+		if (deep == 1)
+		    *dp = *sp;
+		else
 		    for (i=0; i < 4; i++)
 			dp[i] = sp[((i-1) & 3)];
-		    break;
-		}
-		sp += ideep;
+		sp += deep;
 	    }
-	    for (i = 0; i < deep*Clip[0]; i++)
-		image[row*byte + deep+i] = 0;
-	    for (i = deep*(iwide-Clip[2]); i < byte; i++)
-		image[row*byte + deep+i] = 0;
 	}
-	memset(image+deep, 0, byte*(Clip[1]+1));
-	memset(image+deep + byte*(ihigh-Clip[3]+1), 0, byte*Clip[3]);
 	encode_page(deep > 1, iwide, ihigh, (char *) image);
 	free(image);
     }
-    return;
-fail:
-    fprintf (stderr, "Not an acceptable PBM, PPM or PAM file!!!\n");
 }
 
+/*
+ * CUPS filter arguments: job-id user title copies options [file]
+ */
 int
 main(int argc, char *argv[])
 {
-    int	c, i;
+    cups_raster_t *ras;
+    int fd = 0;
 
-    while ( (c = getopt(argc, argv, "m:u:J:U:V")) != EOF)
-	switch (c)
-	{
-	case 'm':  MediaCode = atoi(optarg); break;
-	case 'u':  if (sscanf(optarg, "%d,%d,%d,%d",
-			Clip, Clip+1, Clip+2, Clip+3) != 4)
-		      error(1, "Must specify four clipping margins!\n");
-		   break;
-	case 'J':  if (optarg[0]) Filename = optarg; break;
-	case 'U':  if (optarg[0]) Username = optarg; break;
-	case 'V':  printf("%s\n", Version); return 0;
-	default:   usage(); return 1;
-	}
-
-    argc -= optind;
-    argv += optind;
-
-    if (argc == 0)
+    if (argc < 6 || argc > 7)
     {
-	do_file(stdin);
+	fprintf(stderr, "Usage: %s job-id user title copies options [file]\n",
+		argv[0]);
+	return 1;
     }
-    else
-    {
-	for (i = 0; i < argc; ++i)
-	{
-	    FILE *ifp;
+    if (argv[2][0]) Username = argv[2];
+    if (argv[3][0]) Filename = argv[3];
+    if (argc == 7 && (fd = open(argv[6], O_RDONLY)) < 0)
+	error(1, "ERROR: Can't open '%s' for reading\n", argv[6]);
 
-	    if (!(ifp = fopen(argv[i], "r")))
-		error(1, "Can't open '%s' for reading\n", argv[i]);
-	    do_file(ifp);
-	    fclose(ifp);
-	}
-    }
+    ras = cupsRasterOpen(fd, CUPS_RASTER_READ);
+    do_raster(ras);
+    cupsRasterClose(ras);
+
     puts("B\033%-12345X@PJL EOJ");
     return 0;
 }
