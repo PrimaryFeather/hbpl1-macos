@@ -372,7 +372,7 @@ encode_page(int color, int width, int height, char *image)
     int paper = 510, hsel = 0, off = 0, bit = 0, stat = 0;
     int margin = width-96;
 
-    for (i = 0; i < sizeof papers / sizeof *papers; i += 3)
+    for (i = 0; i < (int) (sizeof papers / sizeof *papers); i += 3)
 	if (abs(width-papers[i+1]) < 36 && abs(height-papers[i+2]) < 36)
 	    paper = papers[i];
     if (!MediaCode)
